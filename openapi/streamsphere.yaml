@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: StreamSphere API
+  version: 1.0.0
+  description: Express streaming API with file-backed demo state and short-lived playback entitlements.
+servers:
+  - url: http://localhost:8001
+tags:
+  - name: Auth
+  - name: Catalog
+  - name: Subscription
+  - name: Playback
+  - name: Playlist
+  - name: Media Operations
+  - name: AI
+paths:
+  /healthz:
+    get:
+      tags: [Auth]
+      summary: Liveness check
+      responses:
+        '200': { description: Service is alive }
+  /ready:
+    get:
+      tags: [Auth]
+      summary: File-store readiness
+      responses:
+        '200': { description: File store is ready }
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in and issue an HTTP-only session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '200': { description: Signed in; returns user and CSRF token }
+        '401': { description: Invalid credentials }
+  /api/v1/auth/session:
+    get:
+      tags: [Auth]
+      summary: Read current session
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: User, CSRF token and subscription }
+        '401': { description: Not authenticated }
+  /api/v1/catalog:
+    get:
+      tags: [Catalog]
+      summary: Browse published content
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200': { description: Paginated catalogue and categories }
+  /api/v1/catalog/{contentId}:
+    get:
+      tags: [Catalog]
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Content metadata }
+        '404': { description: Content unavailable }
+  /api/v1/subscription/plans:
+    get:
+      tags: [Subscription]
+      summary: List sandbox subscription plans
+      responses:
+        '200': { description: Plan catalogue }
+  /api/v1/subscription/checkout:
+    post:
+      tags: [Subscription]
+      summary: Change plan using a sandbox subscription record
+      security: [{ sessionCookie: [] }, { csrfHeader: [] }]
+      responses:
+        '200': { description: Sandbox subscription changed; no payment is taken }
+  /api/v1/playback/{contentId}/sessions:
+    post:
+      tags: [Playback]
+      summary: Authorize playback and create a device session
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: string }
+      security: [{ sessionCookie: [] }, { csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string, minLength: 3, maxLength: 120 }
+                deviceName: { type: string, maxLength: 80 }
+      responses:
+        '201': { description: Playback session and short-lived signed media URL }
+        '402': { description: Subscription tier required }
+        '409': { description: Device cap reached or asset unavailable }
+  /api/v1/playback/assets/{assetId}:
+    get:
+      tags: [Playback]
+      summary: Stream media after token, session and entitlement validation
+      parameters:
+        - in: path
+          name: assetId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: token
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Range
+          schema: { type: string }
+      responses:
+        '200': { description: Media response }
+        '206': { description: Partial media response }
+        '401': { description: Invalid or expired token }
+        '403': { description: Playback session revoked or entitlement expired }
+  /api/v1/playlists:
+    get:
+      tags: [Playlist]
+      summary: List current user's playlists
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Playlist list }
+    post:
+      tags: [Playlist]
+      summary: Create playlist
+      security: [{ sessionCookie: [] }, { csrfHeader: [] }]
+      responses:
+        '201': { description: Playlist created }
+  /api/v1/watch-history:
+    get:
+      tags: [Playback]
+      summary: Read current user's viewing progress
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Watch history records }
+  /api/v1/ai/ask:
+    post:
+      tags: [AI]
+      summary: Ask central AI Combined gateway through the server
+      security: [{ sessionCookie: [] }, { csrfHeader: [] }]
+      responses:
+        '200': { description: Model response }
+        '503': { description: Central AI gateway is not configured }
+  /api/v1/admin/assets/{assetId}/process:
+    post:
+      tags: [Media Operations]
+      summary: Enqueue an idempotent media processing job
+      security: [{ sessionCookie: [] }, { csrfHeader: [] }]
+      responses:
+        '202': { description: Processing job queued }
+        '409': { description: Asset must be uploaded before processing }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: ss_session
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
