@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules/
+**/.next/
+**/var/
+**/__pycache__/
+**/.pytest_cache/
+coverage/
+*.log
+.DS_Store
