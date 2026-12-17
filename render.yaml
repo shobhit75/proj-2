@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: streamsphere-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: api
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: ./var
+      - key: WEB_ORIGIN
+        value: https://streamsphere-web.onrender.com
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PLAYBACK_SIGNING_SECRET
+        generateValue: true
+      - key: AI_GATEWAY_URL
+        sync: false
+      - key: AI_APP_KEY
+        sync: false
+      - key: AI_MODEL
+        value: openai/gpt-4o-mini
+      - key: MEDIA_ENGINE_URL
+        value: https://streamsphere-media-engine.onrender.com
+      - key: MEDIA_ENGINE_TOKEN
+        sync: false
+      - key: MAX_UPLOAD_MB
+        value: "50"
+
+  - type: web
+    name: streamsphere-web
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: web
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: https://streamsphere-api.onrender.com
+
+  - type: web
+    name: streamsphere-media-engine
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: services/media-engine
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: MEDIA_ENGINE_TOKEN
+        sync: false
