@@ -113,6 +113,12 @@ function safeExternalMediaUrl(value){
   }catch{return false;}
 }
 
+app.get("/api/v1/system/status",(req,res)=>res.json({
+  aiGatewayConfigured:aiConfigured(),
+  mediaEngineConfigured:Boolean(process.env.MEDIA_ENGINE_URL&&process.env.MEDIA_ENGINE_TOKEN),
+  storageMode:"file-backed-json",
+  productionReady:false
+}));
 app.get("/healthz",(req,res)=>res.json({status:"ok",service:"streamsphere-api"}));
 app.get("/ready",async(req,res,next)=>{try{await store.read();res.json({status:"ready",storage:"file-backed-json",aiGatewayConfigured:aiConfigured()});}catch(error){next(error);}});
 
@@ -399,17 +405,23 @@ app.get("/api/v1/recommendations",requireAuth,async(req,res,next)=>{
 
 app.post("/api/v1/playback/:contentId/sessions",requireAuth,requireCsrf,async(req,res,next)=>{
   try{
-    const state=await store.read(),content=getContent(state,req.params.contentId);
-    const entitlement=canPlayContent(state,req.auth.user.id,content);
-    if(!entitlement.allowed)return fail(res,entitlement.reason==="SUBSCRIPTION_REQUIRED"?402:entitlement.reason==="ASSET_NOT_READY"?409:404,entitlement.reason,entitlement.requiredTier?{requiredTier:entitlement.requiredTier}:undefined);
     const deviceId=String(req.body?.deviceId||"").trim().slice(0,120);
     const deviceName=String(req.body?.deviceName||"Browser").trim().slice(0,80);
     if(!validText(deviceId,3,120))return fail(res,422,"DEVICE_ID_REQUIRED");
-    if(deviceLimitReached(state,req.auth.user.id,deviceId,entitlement.plan))return fail(res,409,"DEVICE_LIMIT_REACHED",{maxDevices:entitlement.plan.maxDevices});
-    const session={id:"ps-"+randomUUID(),userId:req.auth.user.id,contentId:content.id,assetId:entitlement.asset.id,deviceId,deviceName,status:"active",startedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+4*60*60*1000).toISOString(),lastProgressSec:0};
-    await store.update(next=>{next.playbackSessions.unshift(session);next.analyticsEvents.unshift({id:randomUUID(),userId:req.auth.user.id,type:"playback_started",contentId:content.id,createdAt:new Date().toISOString()});});
-    const token=issueForSession(session,entitlement.asset.id);
-    res.status(201).json({sessionId:session.id,expiresAt:session.expiresAt,tokenExpiresInSeconds:PLAYBACK_TTL_SECONDS,playbackUrl:"/api/v1/playback/assets/"+entitlement.asset.id+"?token="+encodeURIComponent(token),content:contentView(content,entitlement.asset)});
+    const result=await store.update(state=>{
+      const content=getContent(state,req.params.contentId);
+      const entitlement=canPlayContent(state,req.auth.user.id,content);
+      if(!entitlement.allowed)return {blocked:true,reason:entitlement.reason,requiredTier:entitlement.requiredTier};
+      if(deviceLimitReached(state,req.auth.user.id,deviceId,entitlement.plan))return {deviceLimit:true,maxDevices:entitlement.plan.maxDevices};
+      const session={id:"ps-"+randomUUID(),userId:req.auth.user.id,contentId:content.id,assetId:entitlement.asset.id,deviceId,deviceName,status:"active",startedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+4*60*60*1000).toISOString(),lastProgressSec:0};
+      state.playbackSessions.unshift(session);
+      state.analyticsEvents.unshift({id:randomUUID(),userId:req.auth.user.id,type:"playback_started",contentId:content.id,createdAt:new Date().toISOString()});
+      return {session,content,asset:entitlement.asset};
+    });
+    if(result.blocked)return fail(res,result.reason==="SUBSCRIPTION_REQUIRED"?402:result.reason==="ASSET_NOT_READY"?409:404,result.reason,result.requiredTier?{requiredTier:result.requiredTier}:undefined);
+    if(result.deviceLimit)return fail(res,409,"DEVICE_LIMIT_REACHED",{maxDevices:result.maxDevices});
+    const token=issueForSession(result.session,result.asset.id);
+    res.status(201).json({sessionId:result.session.id,expiresAt:result.session.expiresAt,tokenExpiresInSeconds:PLAYBACK_TTL_SECONDS,playbackUrl:"/api/v1/playback/assets/"+result.asset.id+"?token="+encodeURIComponent(token),content:contentView(result.content,result.asset)});
   }catch(error){next(error);}
 });
 app.post("/api/v1/playback/sessions/:sessionId/refresh",requireAuth,requireCsrf,async(req,res,next)=>{
