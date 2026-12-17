@@ -1,0 +1,137 @@
+{
+  "info": {
+    "name": "StreamSphere API",
+    "description": "Local StreamSphere API smoke flow. Login stores the session cookie. Copy csrfToken into collection variable before mutations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "email",
+      "value": "viewer@streamsphere.test"
+    },
+    {
+      "key": "password",
+      "value": "DemoPass123!"
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "contentId",
+      "value": "cnt-bloom"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/healthz"
+      }
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body.csrfToken) pm.collectionVariables.set('csrf', body.csrfToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "Browse catalogue",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/catalog"
+      }
+    },
+    {
+      "name": "Current session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/session"
+      }
+    },
+    {
+      "name": "Subscription plans",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/subscription/plans"
+      }
+    },
+    {
+      "name": "Create playback session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"deviceId\":\"postman-device-01\",\"deviceName\":\"Postman\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/playback/{{contentId}}/sessions"
+      }
+    },
+    {
+      "name": "Recommendations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/recommendations"
+      }
+    },
+    {
+      "name": "Ask central AI",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"task\":\"viewing\",\"prompt\":\"Recommend a nature title from this catalogue.\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/ai/ask"
+      }
+    }
+  ]
+}
