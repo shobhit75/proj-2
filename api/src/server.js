@@ -172,6 +172,12 @@ app.get("/api/v1/catalog/:contentId",async(req,res,next)=>{
   try{const state=await store.read();const content=getContent(state,req.params.contentId);if(!content||content.status!=="published")return fail(res,404,"CONTENT_NOT_FOUND");res.json(contentView(content,getAsset(state,content.assetId)));}catch(error){next(error);}
 });
 
+app.get("/api/v1/admin/content",requireAuth,requireRole("content_editor","media_operations","administrator"),async(req,res,next)=>{
+  try{
+    const state=await store.read();
+    res.json({items:state.contents.map(item=>contentView(item,getAsset(state,item.assetId)))});
+  }catch(error){next(error);}
+});
 app.post("/api/v1/admin/content",requireAuth,requireRole("content_editor","administrator"),requireCsrf,async(req,res,next)=>{
   try{
     const body=req.body||{};
