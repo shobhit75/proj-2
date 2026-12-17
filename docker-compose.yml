@@ -1,0 +1,61 @@
+services:
+  api:
+    build:
+      context: ./api
+    environment:
+      NODE_ENV: development
+      PORT: 8001
+      WEB_ORIGIN: http://localhost:3000
+      DATA_DIR: /app/var
+      SESSION_SECRET: local-session-secret-change-this-before-external-use
+      PLAYBACK_SIGNING_SECRET: local-playback-secret-change-this-before-external-use
+      PLAYBACK_TOKEN_TTL_SECONDS: 600
+      AI_GATEWAY_URL: ${AI_GATEWAY_URL:-}
+      AI_APP_KEY: ${AI_APP_KEY:-}
+      AI_MODEL: ${AI_MODEL:-openai/gpt-4o-mini}
+      MEDIA_ENGINE_URL: http://media-engine:8100
+      MEDIA_ENGINE_TOKEN: local-media-engine-token
+      MAX_UPLOAD_MB: 50
+    ports:
+      - "8001:8001"
+    volumes:
+      - streamsphere-data:/app/var
+    depends_on:
+      media-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8001
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  media-engine:
+    build:
+      context: ./services/media-engine
+    environment:
+      PORT: 8100
+      MEDIA_ENGINE_TOKEN: local-media-engine-token
+    expose:
+      - "8100"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  streamsphere-data:
