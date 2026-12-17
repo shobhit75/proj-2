@@ -10,7 +10,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test test/*.test.js",
-    "check": "node --check src/server.js && node --check src/domain.js && node --check src/store.js && node --check src/security.js && node --check src/ai.js"
+    "check": "node --check src/server.js && node --check src/domain.js && node --check src/store.js && node --check src/security.js && node --check src/ai.js && node --check src/media-engine.js && node --check src/seed.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
