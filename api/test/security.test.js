@@ -32,3 +32,17 @@ test("AI asks send the app key only to AI Combined from the backend",async()=>{
   assert.equal(received.options.headers["X-App-Key"],"server-only-key");
   assert.equal(result.answer,"Try the nature collection.");
 });
+
+test("metadata task requests structured JSON from the central gateway",async()=>{
+  let sent;
+  const fetchImpl=async(url,options)=>{
+    sent=JSON.parse(options.body);
+    return {ok:true,json:async()=>({choices:[{message:{content:'{"description":"Short sample","synopsis":"A calm nature film","category":"Nature","tags":["nature"]}'}}]})};
+  };
+  await askCentralAI({
+    task:"metadata",prompt:"Suggest tags",context:{},
+    env:{AI_GATEWAY_URL:"https://ai-gateway.example.test",AI_APP_KEY:"server-only-key"},
+    fetchImpl
+  });
+  assert.deepEqual(sent.response_format,{type:"json_object"});
+});
