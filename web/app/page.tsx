@@ -27,7 +27,7 @@ export default function Home(){
  const [catalog,setCatalog]=useState<Content[]>([]),[recommended,setRecommended]=useState<Content[]>([]),[plans,setPlans]=useState<Plan[]>([]);
  const [subscription,setSubscription]=useState<any>(null),[playlists,setPlaylists]=useState<Playlist[]>([]),[progress,setProgress]=useState<Progress[]>([]);
  const [jobs,setJobs]=useState<any[]>([]),[metrics,setMetrics]=useState<any>(null),[studioItems,setStudioItems]=useState<Content[]>([]),[uploadContentId,setUploadContentId]=useState("");
- const [integrationStatus,setIntegrationStatus]=useState<any>(null),[aiBaseUrl,setAiBaseUrl]=useState(""),[aiApiKey,setAiApiKey]=useState(""),[aiModel,setAiModel]=useState("openai/gpt-4o-mini"),[aiAuthMode,setAiAuthMode]=useState("bearer"),[mediaBaseUrl,setMediaBaseUrl]=useState(""),[mediaToken,setMediaToken]=useState("");
+ const [integrationStatus,setIntegrationStatus]=useState<any>(null),[aiBaseUrl,setAiBaseUrl]=useState(""),[aiApiKey,setAiApiKey]=useState(""),[aiModel,setAiModel]=useState("gpt-4o-mini"),[aiAuthMode,setAiAuthMode]=useState("bearer"),[mediaBaseUrl,setMediaBaseUrl]=useState(""),[mediaToken,setMediaToken]=useState("");
  const [tab,setTab]=useState("home"),[query,setQuery]=useState(""),[category,setCategory]=useState("All");
  const [email,setEmail]=useState("viewer@streamsphere.test"),[password,setPassword]=useState("DemoPass123!");
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
@@ -51,7 +51,7 @@ export default function Home(){
  },[]);
  const loadJobs=useCallback(async()=>{if(isMedia){const data=await api<{items:any[]}>("/api/v1/admin/jobs");setJobs(data.items);}},[isMedia]);
  const loadMetrics=useCallback(async()=>{if(user?.role==="administrator")setMetrics(await api<any>("/api/v1/admin/analytics"));},[user]);
- const loadIntegrations=useCallback(async()=>{if(user?.role!=="administrator")return;const data=await api<any>("/api/v1/admin/integrations");setIntegrationStatus(data);setAiBaseUrl(data.ai.baseUrl||"");setAiModel(data.ai.model||"openai/gpt-4o-mini");setAiAuthMode(data.ai.authMode||"bearer");setMediaBaseUrl(data.media.baseUrl||"");setAiReady(Boolean(data.ai.configured));},[user]);
+ const loadIntegrations=useCallback(async()=>{if(user?.role!=="administrator")return;const data=await api<any>("/api/v1/admin/integrations");setIntegrationStatus(data);setAiBaseUrl(data.ai.baseUrl||"");setAiModel(data.ai.model||"gpt-4o-mini");setAiAuthMode(data.ai.authMode||"bearer");setMediaBaseUrl(data.media.baseUrl||"");setAiReady(Boolean(data.ai.configured));},[user]);
  const loadStudio=useCallback(async()=>{if(isEditor||isMedia){const data=await api<{items:Content[]}>("/api/v1/admin/content");setStudioItems(data.items);if(!uploadContentId&&data.items.length)setUploadContentId(data.items.find(x=>x.status!=="published")?.id||data.items[0].id);}},[isEditor,isMedia,uploadContentId]);
  useEffect(()=>{
   let active=true;
@@ -174,7 +174,7 @@ export default function Home(){
        <span className="eyebrow">AI PROVIDER</span><h2>Connect your own AI API</h2><p>Use an OpenAI-compatible chat-completions endpoint or the central AI Combined gateway.</p>
        <label>API base URL<input type="url" value={aiBaseUrl} onChange={e=>setAiBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" autoComplete="url"/></label>
        <label>Authentication header<select value={aiAuthMode} onChange={e=>setAiAuthMode(e.target.value)}><option value="bearer">Bearer API key (Authorization)</option><option value="app-key">AI Combined app key (X-App-Key)</option></select></label>
-       <label>Model identifier<input value={aiModel} onChange={e=>setAiModel(e.target.value)} placeholder="openai/gpt-4o-mini" maxLength={120}/></label>
+       <label>Model identifier<input value={aiModel} onChange={e=>setAiModel(e.target.value)} placeholder="gpt-4o-mini" maxLength={120}/></label>
        <label>API key<input type="password" value={aiApiKey} onChange={e=>setAiApiKey(e.target.value)} placeholder={integrationStatus?.ai?.hasApiKey?"Saved key present · enter to replace":"Paste your provider API key"} autoComplete="new-password"/></label>
        <div className="integration-state"><span className={integrationStatus?.ai?.configured?"status-pill":"job-status"}>{integrationStatus?.ai?.configured?"CONFIGURED":"NOT CONNECTED"}</span><small>{integrationStatus?.ai?.hasApiKey?"A key is stored server-side.":"No API key stored."}</small></div>
        <button type="button" className="button button-glass" disabled={busy||!integrationStatus?.ai?.configured} onClick={()=>testIntegration("ai")}>Test AI connection</button>

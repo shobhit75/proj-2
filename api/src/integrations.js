@@ -47,7 +47,7 @@ function configuredValues(state, env = process.env) {
     ai: {
       baseUrl: savedAI ? String(savedAI.baseUrl || "") : String(env.AI_GATEWAY_URL || ""),
       apiKey: aiApiKey,
-      model: savedAI ? String(savedAI.model || "openai/gpt-4o-mini") : String(env.AI_MODEL || "openai/gpt-4o-mini"),
+      model: savedAI ? String(savedAI.model || "gpt-4o-mini") : String(env.AI_MODEL || "gpt-4o-mini"),
       authMode: savedAI ? (savedAI.authMode === "bearer" ? "bearer" : "app-key") : (env.AI_AUTH_HEADER === "Authorization" ? "bearer" : "app-key")
     },
     media: {
@@ -96,7 +96,7 @@ export function createIntegrationsRouter({ store, requireAuth, requireRole, requ
     try {
       const currentState = await store.read(), current = configuredValues(currentState), body = req.body || {};
       const aiBaseUrl = validateEndpoint(body.aiBaseUrl ?? current.ai.baseUrl);
-      const aiModel = String(body.aiModel ?? current.ai.model ?? "openai/gpt-4o-mini").trim();
+      const aiModel = String(body.aiModel ?? current.ai.model ?? "gpt-4o-mini").trim();
       const aiAuthMode = body.aiAuthMode === "bearer" ? "bearer" : body.aiAuthMode === "app-key" ? "app-key" : current.ai.authMode;
       if (!aiModel || aiModel.length > 120) throw Object.assign(new Error("AI model name must be 1–120 characters."), { status: 422 });
       const aiApiKey = body.clearAiApiKey === true ? "" : (String(body.aiApiKey || "").trim() || current.ai.apiKey);

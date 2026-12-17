@@ -22,7 +22,7 @@ services:
       - key: APP_CONFIG_ENCRYPTION_KEY
         generateValue: true
       - key: AI_MODEL
-        value: openai/gpt-4o-mini
+        value: gpt-4o-mini
       - key: MEDIA_ENGINE_URL
         value: https://streamsphere-media-engine.onrender.com
       - key: MAX_UPLOAD_MB
