@@ -14,7 +14,10 @@ services:
       - key: DATA_DIR
         value: ./var
       - key: WEB_ORIGIN
-        value: https://streamsphere-web.onrender.com
+        fromService:
+          name: streamsphere-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: SESSION_SECRET
         generateValue: true
       - key: PLAYBACK_SIGNING_SECRET
@@ -24,7 +27,15 @@ services:
       - key: AI_MODEL
         value: gpt-4o-mini
       - key: MEDIA_ENGINE_URL
-        value: https://streamsphere-media-engine.onrender.com
+        fromService:
+          name: streamsphere-media-engine
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: MEDIA_ENGINE_TOKEN
+        fromService:
+          name: streamsphere-media-engine
+          type: web
+          envVarKey: MEDIA_ENGINE_TOKEN
       - key: MAX_UPLOAD_MB
         value: "50"
 
@@ -40,7 +51,10 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_API_BASE_URL
-        value: https://streamsphere-api.onrender.com
+        fromService:
+          name: streamsphere-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: streamsphere-media-engine
