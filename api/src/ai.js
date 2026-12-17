@@ -17,7 +17,7 @@ export async function askCentralAI({task,prompt,context={},env=process.env,fetch
     response=await fetchImpl(endpoint,{
       method:"POST",
       headers:{"Content-Type":"application/json","X-App-Key":appKey},
-      body:JSON.stringify({model:String(env.AI_MODEL||"openai/gpt-4o-mini"),messages:[
+      body:JSON.stringify({model:String(env.AI_MODEL||"openai/gpt-4o-mini"),...(task==="metadata"?{response_format:{type:"json_object"}}:{}),messages:[
         {role:"system",content:instruction+"\nStreamSphere workspace context JSON: "+JSON.stringify(context).slice(0,30000)},
         {role:"user",content:String(prompt||"").slice(0,4000)}
       ],temperature:0.3,max_tokens:700,stream:false}),
