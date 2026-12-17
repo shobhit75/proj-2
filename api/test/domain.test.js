@@ -39,7 +39,9 @@ test("signed playback token rejects tampering and expiry",()=>{
   const token=issuePlaybackToken({sub:"u1",sid:"s1",aid:"a1"},secret,60,now);
   assert.equal(verifyPlaybackToken(token,secret,now+1000).aid,"a1");
   assert.equal(verifyPlaybackToken(token,secret,now+61000),null);
-  const parts=token.split(".");\n  const signature=parts[1];\n  const tampered=parts[0]+"."+(signature[0]==="A"?"B":"A")+signature.slice(1);
+  const parts=token.split(".");
+  const signature=parts[1];
+  const tampered=parts[0]+"."+(signature[0]==="A"?"B":"A")+signature.slice(1);
   assert.equal(verifyPlaybackToken(tampered,secret,now),null);
 });
 
