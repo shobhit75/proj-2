@@ -6,3 +6,5 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
 .draft-list{border-top:1px solid #263a46;margin-top:12px}.draft-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #263a46;padding:12px 4px}.draft-row>div{min-width:0}.draft-row strong,.draft-row small{display:block}.draft-row strong{font-size:10px;color:#e2ede5}.draft-row small{font-size:8px;color:#90a095;margin-top:4px}.upload-form{max-width:720px;margin-bottom:20px}.upload-form select{width:100%}.upload-form .upload-drop{margin-top:10px}
+
+.jobs-row{grid-template-columns:1.05fr 1.1fr .75fr .5fr 1.35fr .6fr}.jobs-row .button{padding:5px 7px;font-size:8px}
