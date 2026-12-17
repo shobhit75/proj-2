@@ -11,6 +11,7 @@ import { hashPassword, verifyPassword, sha256, createSessionToken, readCookie, s
 import { activeSubscription, effectivePlan, canPlayContent, issuePlaybackToken, verifyPlaybackToken, deviceLimitReached, rankRecommendations, safeInteger } from "./domain.js";
 import { aiConfigured, askCentralAI } from "./ai.js";
 import { processAssetWithEngine } from "./media-engine.js";
+import { createIntegrationsRouter, restoreIntegrationEnvironment } from "./integrations.js";
 
 const app=express();
 const PORT=Number(process.env.PORT||8001);
@@ -83,6 +84,8 @@ function requireCsrf(req,res,next){
     next();
   }).catch(next);
 }
+
+app.use("/api/v1/admin/integrations",createIntegrationsRouter({store,requireAuth,requireRole,requireCsrf,audit}));
 function publicUser(user){return {id:user.id,email:user.email,name:user.name,role:user.role};}
 function audit(state,actorId,action,entityId,details={}){
   state.auditEvents.unshift({id:randomUUID(),actorId,action,entityId,details,createdAt:new Date().toISOString()});
@@ -580,6 +583,7 @@ async function initialize(){
   }
   attachDemoSubscriptions(seed);
   await store.initialize(seed);
+  await restoreIntegrationEnvironment(store);
 }
 await initialize();
 const workerTimer=setInterval(()=>{processOneJob().catch(error=>console.error(error));},2500);
